@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Спокойной ночи ✦</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --night: #0D0B1A;
+    --deep: #1E1535;
+    --gold: #C9A96E;
+    --gold-soft: #E8C98A;
+    --moon: #E8E0F0;
+    --rose: #A07898;
+    --rose-soft: #C4A0BC;
+    --text: #D4CBEA;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--night);
+    font-family: 'Lato', sans-serif;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── Canvas (stars + sparkles) ── */
+  #stars-canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ── */
+  .scene {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 24px 64px;
+  }
+
+  /* ── Intro screen ── */
+  #intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #intro.hidden { display: none; }
+
+  /* ── Moon ── */
+  .moon {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 38%, #FFF8E7 0%, #E8C98A 45%, #C9A96E 100%);
+    box-shadow: 0 0 40px 12px rgba(201,169,110,0.25), 0 0 80px 30px rgba(201,169,110,0.10);
+    margin-bottom: 32px;
+    animation: moonPulse 5s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes moonPulse {
+    0%,100% { box-shadow: 0 0 40px 12px rgba(201,169,110,0.25), 0 0 80px 30px rgba(201,169,110,0.10); }
+    50%      { box-shadow: 0 0 55px 18px rgba(201,169,110,0.38), 0 0 110px 45px rgba(201,169,110,0.16); }
+  }
+
+  .heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 300;
+    letter-spacing: 0.06em;
+    color: var(--moon);
+    text-align: center;
+    margin-bottom: 12px;
+    opacity: 0.92;
+  }
+  .heading em { font-style: italic; color: var(--gold-soft); }
+
+  .subheading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(0.95rem, 2.5vw, 1.15rem);
+    font-weight: 300;
+    color: var(--rose-soft);
+    text-align: center;
+    letter-spacing: 0.12em;
+    margin-bottom: 48px;
+    opacity: 0.75;
+  }
+
+  /* ── Sleep button ── */
+  .sleep-btn {
+    background: transparent;
+    border: 1px solid rgba(201,169,110,0.5);
+    color: var(--gold-soft);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    padding: 16px 44px;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: all 0.4s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .sleep-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(201,169,110,0.12) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .sleep-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .sleep-btn:hover::before { opacity: 1; }
+  .sleep-btn:active { transform: scale(0.97); }
+
+  /* ── Reveal screen ── */
+  #reveal {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 40px;
+    width: 100%;
+    max-width: 680px;
+    animation: fadeUp 1.1s cubic-bezier(.22,.84,.36,1) both;
+  }
+  #reveal.visible { display: flex; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Wish card ── */
+  .wish-wrap {
+    width: 100%;
+    background: linear-gradient(145deg, rgba(30,21,53,0.9) 0%, rgba(22,17,42,0.95) 100%);
+    border: 1px solid rgba(201,169,110,0.2);
+    border-radius: 20px;
+    padding: 40px 40px 36px;
+    text-align: center;
+    position: relative;
+    backdrop-filter: blur(4px);
+  }
+  .wish-wrap::before {
+    content: '✦';
+    position: absolute;
+    top: -10px; left: 50%; transform: translateX(-50%);
+    background: var(--night);
+    color: var(--gold);
+    font-size: 1rem;
+    padding: 0 12px;
+    line-height: 1;
+  }
+  .wish-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--rose);
+    margin-bottom: 20px;
+    opacity: 0.8;
+  }
+  .wish-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.2rem, 3.5vw, 1.65rem);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--moon);
+    line-height: 1.65;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, rgba(201,169,110,0.3), transparent);
+  }
+
+  /* ── Tarot row: card + meaning side by side ── */
+  .tarot-section {
+    width: 100%;
+  }
+  .tarot-label-top {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--rose);
+    opacity: 0.8;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .tarot-row {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+    width: 100%;
+  }
+
+  /* ── Flip card ── */
+  .card-flip {
+    perspective: 900px;
+    width: 160px;
+    min-width: 160px;
+    height: 276px;
+  }
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.9s cubic-bezier(.4,.2,.2,1);
+  }
+  .card-flip.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .card-back {
+    background: linear-gradient(160deg, #2A1F48 0%, #1A1230 100%);
+    border: 1px solid rgba(201,169,110,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-back-pattern {
+    width: 124px; height: 234px;
+    border: 1px solid rgba(201,169,110,0.25);
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background:
+      repeating-linear-gradient(45deg, transparent, transparent 8px, rgba(160,120,152,0.07) 8px, rgba(160,120,152,0.07) 9px),
+      repeating-linear-gradient(-45deg, transparent, transparent 8px, rgba(160,120,152,0.07) 8px, rgba(160,120,152,0.07) 9px);
+  }
+  .card-back-pattern span {
+    font-size: 2rem;
+    filter: drop-shadow(0 0 8px rgba(201,169,110,0.5));
+  }
+  .card-front {
+    transform: rotateY(180deg);
+    background: linear-gradient(160deg, #201640 0%, #140E2C 100%);
+    border: 1px solid rgba(201,169,110,0.4);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 12px 18px;
+    overflow: hidden;
+  }
+  .card-front::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(201,169,110,0.18);
+    border-radius: 10px;
+    pointer-events: none;
+  }
+  .card-roman {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+  .card-symbol {
+    font-size: 3.5rem;
+    line-height: 1;
+    filter: drop-shadow(0 0 14px rgba(201,169,110,0.4));
+  }
+  .card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--moon);
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ── Meaning text beside card ── */
+  .card-meaning {
+    flex: 1;
+    text-align: left;
+  }
+  .card-meaning-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--gold-soft);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+  .card-meaning-text {
+    font-size: 0.92rem;
+    font-weight: 300;
+    color: var(--rose-soft);
+    line-height: 1.78;
+    font-style: italic;
+  }
+
+  /* ── Again / back buttons ── */
+  .bottom-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    margin-bottom: 16px;
+  }
+  .back-btn {
+    background: transparent;
+    border: 1px solid rgba(201,169,110,0.3);
+    color: var(--gold-soft);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    padding: 12px 36px;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: all 0.35s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .back-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(201,169,110,0.1) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+  .back-btn:hover { border-color: var(--gold); }
+  .back-btn:hover::before { opacity: 1; }
+
+  .again-link {
+    background: transparent;
+    border: none;
+    color: var(--rose);
+    font-family: 'Lato', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    text-transform: uppercase;
+    padding: 6px 12px;
+    opacity: 0.55;
+    transition: opacity 0.3s;
+  }
+  .again-link:hover { opacity: 1; }
+
+  /* ── Responsive: stack on small screens ── */
+  @media (max-width: 520px) {
+    .tarot-row {
+      flex-direction: column;
+      align-items: center;
+    }
+    .card-meaning { text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<div class="scene">
+
+  <!-- ── Intro ── -->
+  <div id="intro">
+    <div class="moon"></div>
+    <h1 class="heading">Пора <em>отдыхать</em></h1>
+    <p class="subheading">позволь ночи обнять тебя</p>
+    <button class="sleep-btn" onclick="onSleep()">я хочу спать</button>
+  </div>
+
+  <!-- ── Reveal ── -->
+  <div id="reveal">
+
+    <div class="wish-wrap">
+      <p class="wish-label">пожелание на ночь</p>
+      <p class="wish-text" id="wishText"></p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="tarot-section">
+      <p class="tarot-label-top">карта сна</p>
+      <div class="tarot-row">
+
+        <div class="card-flip" id="cardFlip">
+          <div class="card-inner">
+            <div class="card-face card-back">
+              <div class="card-back-pattern"><span>☽</span></div>
+            </div>
+            <div class="card-face card-front">
+              <span class="card-roman"  id="cardRoman"></span>
+              <span class="card-symbol" id="cardSymbol"></span>
+              <span class="card-name"   id="cardName"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-meaning">
+          <p class="card-meaning-title" id="cardTitle"></p>
+          <p class="card-meaning-text"  id="cardDesc"></p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="bottom-actions">
+      <button class="back-btn" onclick="goHome()">☽ вернуться к началу</button>
+      <button class="again-link" onclick="onSleep()">✦ другая карта</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+/* ════════════════════════════════
+   STARS + SPARKLES
+════════════════════════════════ */
+const canvas = document.getElementById('stars-canvas');
+const ctx    = canvas.getContext('2d');
+let stars    = [];
+let sparkles = [];
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+function initStars(n = 180) {
+  stars = Array.from({ length: n }, () => ({
+    x:     Math.random() * canvas.width,
+    y:     Math.random() * canvas.height,
+    r:     Math.random() * 1.2 + 0.2,
+    speed: Math.random() * 0.004 + 0.001,
+    phase: Math.random() * Math.PI * 2,
+  }));
+}
+
+/* Sparkle = a tiny 4-pointed star that fades in, glows, fades out */
+function spawnSparkle() {
+  sparkles.push({
+    x:       Math.random() * canvas.width,
+    y:       Math.random() * canvas.height,
+    r:       Math.random() * 2.5 + 1,
+    life:    0,
+    maxLife: 90 + Math.random() * 80,
+    color:   Math.random() < 0.5
+               ? `rgba(201,169,110,A)`      // gold
+               : `rgba(196,160,188,A)`,     // rose
+  });
+}
+
+function drawSparkle(s, alpha) {
+  const col = s.color.replace('A', alpha.toFixed(3));
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.strokeStyle = col;
+  ctx.lineWidth   = 0.8;
+  ctx.beginPath();
+  // 4 arms
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2;
+    const short = s.r * 0.3;
+    ctx.moveTo(Math.cos(angle) * short, Math.sin(angle) * short);
+    ctx.lineTo(Math.cos(angle) * s.r,   Math.sin(angle) * s.r);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+let frame = 0;
+function draw(t) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  frame++;
+
+  /* Stars */
+  stars.forEach(s => {
+    const alpha = 0.18 + 0.55 * (0.5 + 0.5 * Math.sin(t * s.speed + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(232,224,240,${alpha})`;
+    ctx.fill();
+  });
+
+  /* Spawn a sparkle every ~70 frames */
+  if (frame % 70 === 0) spawnSparkle();
+
+  /* Sparkles */
+  sparkles = sparkles.filter(s => {
+    s.life++;
+    const progress = s.life / s.maxLife;
+    // bell-curve alpha: fade in then out
+    const alpha = Math.sin(progress * Math.PI) * 0.85;
+    drawSparkle(s, alpha);
+    return s.life < s.maxLife;
+  });
+
+  requestAnimationFrame(draw);
+}
+
+resize();
+initStars();
+window.addEventListener('resize', () => { resize(); initStars(); });
+requestAnimationFrame(draw);
+
+
+/* ════════════════════════════════
+   DATA
+════════════════════════════════ */
+const wishes = [
+  "Пусть сон будет тихим, как снег за окном — мягким, невесомым, настоящим.",
+  "Отпусти этот день. Ты сделала всё, что могла. Теперь время принадлежит только тебе.",
+  "Пусть ночь укутает тебя, как старый плед — тепло, надёжно, без слов.",
+  "Дорогой человек, ты заслуживаешь самых лёгких снов и самого нежного утра.",
+  "Закрой глаза. Звёзды уже всё знают — они присмотрят за тобой до рассвета.",
+  "Пусть этой ночью к тебе придут только хорошие мысли и невероятно красивые сны.",
+  "Ты можешь отдохнуть. Завтра будет новый день, а пока — просто дыши и засыпай.",
+  "Пусть сон перенесёт тебя туда, где легко и светло, и утро встретит тебя мягко.",
+  "Нежной ночи тебе. Пусть во сне тебя ждёт что-то очень тёплое и давно желанное.",
+  "Сегодняшний день прожит — значит, он был не зря. Спи, ты молодец.",
+  "Пусть луна светит тебе в окно и охраняет твой сон своим серебряным светом.",
+  "Отдыхай. Мир подождёт. А пока — только тишина, тепло и сладкие сны.",
+];
+
+const tarotCards = [
+  { roman:"0",     symbol:"🌟", name:"Шут",             title:"Новое начало",        desc:"Твой сон обещает лёгкость и свежесть. Завтра принесёт что-то неожиданное и радостное — встречай его с открытым сердцем." },
+  { roman:"I",     symbol:"✨", name:"Маг",              title:"Сила намерения",      desc:"Ночь напоминает: ты обладаешь всем необходимым. Сны покажут тебе путь к тому, о чём ты давно думаешь." },
+  { roman:"II",    symbol:"🌙", name:"Верховная жрица",  title:"Тайное знание",       desc:"Прислушайся к снам этой ночи — в них скрыт ответ, который ты давно ищешь. Интуиция говорит тихо, но верно." },
+  { roman:"III",   symbol:"🌸", name:"Императрица",      title:"Забота и изобилие",   desc:"Ночь дарит тебе тепло и восстановление. Позволь себе просто быть — расцвет не заставит себя ждать." },
+  { roman:"VI",    symbol:"💞", name:"Влюблённые",       title:"Единство и выбор",    desc:"Сон укрепляет связи, которые важны. Утром что-то в сердце станет яснее — доверяй этому чувству." },
+  { roman:"VII",   symbol:"⭐", name:"Колесница",         title:"Движение вперёд",     desc:"Эта ночь — перезагрузка. Ты движешься в правильном направлении, даже если пока не видишь всей дороги." },
+  { roman:"VIII",  symbol:"🦁", name:"Сила",              title:"Мягкая мощь",         desc:"Сны напомнят тебе о твоей внутренней силе. Она тихая, но безграничная — и она всегда с тобой." },
+  { roman:"IX",    symbol:"🕯️", name:"Отшельник",         title:"Внутренний свет",     desc:"Ночь зовёт к себе, к тишине. В этом покое — мудрость. Позволь себе побыть наедине с собой." },
+  { roman:"X",     symbol:"🔮", name:"Колесо Фортуны",    title:"Перемены к лучшему",  desc:"Цикл меняется. Эта ночь стоит на пороге чего-то нового — завтра может удивить тебя приятно." },
+  { roman:"XIV",   symbol:"🌊", name:"Умеренность",       title:"Баланс и покой",      desc:"Сны этой ночи приносят гармонию. Всё найдёт своё место — и в жизни, и внутри тебя." },
+  { roman:"XVII",  symbol:"💫", name:"Звезда",             title:"Надежда и покой",     desc:"Самая нежная карта. Эта ночь — исцеление. Утром ты проснёшься чуть светлее, чем была вечером." },
+  { roman:"XVIII", symbol:"🌕", name:"Луна",               title:"Мир снов",            desc:"Сегодня ночью граница между явью и сном особенно тонка. Позволь снам говорить — они расскажут кое-что важное." },
+  { roman:"XIX",   symbol:"☀️", name:"Солнце",             title:"Радость и тепло",     desc:"Редкий дар — карта чистого счастья. Сны будут светлыми, а утро встретит тебя с улыбкой." },
+  { roman:"XX",    symbol:"🦋", name:"Суд",                title:"Новый этап",          desc:"Ночь подводит черту и открывает новую страницу. Просыпаясь, ты будешь немного другой — и это хорошо." },
+  { roman:"XXI",   symbol:"🌍", name:"Мир",                title:"Завершённость",       desc:"Ты в нужном месте. Эта ночь — награда за пройденный путь. Спи с ощущением, что всё правильно." },
+];
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+/* ── Show result ── */
+function onSleep() {
+  const flip    = document.getElementById('cardFlip');
+  const intro   = document.getElementById('intro');
+  const reveal  = document.getElementById('reveal');
+
+  // Reset flip
+  flip.classList.remove('flipped');
+
+  // Fill data
+  const wish = pick(wishes);
+  const card = pick(tarotCards);
+
+  document.getElementById('wishText').textContent  = wish;
+  document.getElementById('cardRoman').textContent  = card.roman;
+  document.getElementById('cardSymbol').textContent = card.symbol;
+  document.getElementById('cardName').textContent   = card.name;
+  document.getElementById('cardTitle').textContent  = card.title;
+  document.getElementById('cardDesc').textContent   = card.desc;
+
+  // Switch screens
+  intro.classList.add('hidden');
+  reveal.classList.remove('visible');
+  void reveal.offsetWidth;
+  reveal.classList.add('visible');
+
+  // Flip card after delay
+  setTimeout(() => flip.classList.add('flipped'), 900);
+}
+
+/* ── Back to home ── */
+function goHome() {
+  const intro  = document.getElementById('intro');
+  const reveal = document.getElementById('reveal');
+
+  reveal.classList.remove('visible');
+  // Small delay so fade-out feels intentional
+  setTimeout(() => {
+    intro.classList.remove('hidden');
+  }, 200);
+}
+</script>
+</body>
+</html>
